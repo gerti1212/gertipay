@@ -144,7 +144,8 @@ const TRANSLATIONS = {
     // Biometric auth
     unlockBio: 'Unlock with Biometrics',
     biometricReason: 'Confirm your identity',
-    appLock: 'Require Biometrics for Card',
+    appLock: 'Require Face ID / PIN for card',
+    frozenBanner: 'Card frozen — payments are blocked',
     bioFailed: 'Authentication failed',
     // Savings goals
     savingsGoals: 'Savings Goals',
@@ -289,7 +290,8 @@ const TRANSLATIONS = {
     // Biometric auth
     unlockBio: 'Hap me Biometri',
     biometricReason: 'Konfirmo identitetin tënd',
-    appLock: 'Kërko Biometri për Kartën',
+    appLock: 'Kërko Face ID / PIN për kartën',
+    frozenBanner: 'Karta e ngrirë — pagesat janë të bllokuara',
     bioFailed: 'Vërtetimi dështoi',
     // Savings goals
     savingsGoals: 'Qëllimet e Kursimit',
@@ -877,6 +879,7 @@ export default function App() {
             onRefresh={onRefresh}
             t={t}
             goals={goals}
+            isFrozen={isCardFrozen}
             unreadCount={transactions.filter((tx) => (tx.timestamp || 0) > notifSeenAt).length}
             onSend={() => setSendModalVisible(true)}
             onRequest={() => setRequestModalVisible(true)}
@@ -1023,9 +1026,13 @@ const LoginScreen = ({ onLogin, colors, t, pin }) => {
 const HomeView = ({
   user, balance, netWorth, hasCrypto, currency, transactions, cryptoBalances, prices, priceChange,
   showBalance, toggleShowBalance, refreshing, onRefresh, t, colors,
-  goals, unreadCount, onSend, onRequest, onTopUp, onSwap, onTxPress, onManageGoals, onBell,
+  goals, isFrozen, unreadCount, onSend, onRequest, onTopUp, onSwap, onTxPress, onManageGoals, onBell,
 }) => {
   const [query, setQuery] = useState('');
+  const guardFrozen = (fn) => () => {
+    if (isFrozen) { buzz('error'); return Alert.alert('Action Blocked', t('cardFrozenAlert')); }
+    fn();
+  };
   const [filter, setFilter] = useState('all');
 
   const filtered = useMemo(() => {
@@ -1078,10 +1085,17 @@ const HomeView = ({
         </View>
       </LinearGradient>
 
+      {isFrozen && (
+        <View style={styles.frozenBanner}>
+          <Ionicons name="snow-outline" size={18} color="#FF4757" style={{ marginRight: 8 }} />
+          <Text style={styles.frozenBannerText}>{t('frozenBanner')}</Text>
+        </View>
+      )}
+
       <View style={styles.actions}>
-        <ActionButton icon="arrow-up" label={t('send')} color="#FF4757" onPress={onSend} colors={colors} />
+        <ActionButton icon="arrow-up" label={t('send')} color="#FF4757" onPress={guardFrozen(onSend)} colors={colors} dimmed={isFrozen} />
         <ActionButton icon="arrow-down" label={t('receive')} color="#2ED573" onPress={onRequest} colors={colors} />
-        <ActionButton icon="swap-horizontal" label={t('swap')} color="#FFA502" onPress={onSwap} colors={colors} />
+        <ActionButton icon="swap-horizontal" label={t('swap')} color="#FFA502" onPress={guardFrozen(onSwap)} colors={colors} dimmed={isFrozen} />
         <ActionButton icon="wallet-outline" label={t('topUp')} color="#5352ED" onPress={onTopUp} colors={colors} />
       </View>
 
@@ -1395,6 +1409,7 @@ const LIMIT_PRESETS = [0, 100, 250, 500, 1000]; // EUR base; 0 = no limit
 
 const CardView = ({ user, colors, t, currency, isFrozen, toggleFreeze, appLock, cardControls, setCardControls, pin, onManagePin }) => {
   const [showDetails, setShowDetails] = useState(false);
+  const [pinPromptVisible, setPinPromptVisible] = useState(false);
   const fullCardNumber = '4111 2222 3333 8888';
   const cvv = '123';
   const rate = RATES[currency];
@@ -1407,9 +1422,11 @@ const CardView = ({ user, colors, t, currency, isFrozen, toggleFreeze, appLock, 
   };
   const setControl = (key, v) => { setCardControls({ ...cardControls, [key]: v }); buzz('light'); };
 
-  // When "App Lock" is enabled, require biometrics before revealing the card.
+  // When "App Lock" is on, unlock the card with the PIN (if set) or biometrics.
   const handleToggleDetails = async (val) => {
-    if (val && appLock) {
+    if (!val) { setShowDetails(false); return; }
+    if (appLock || pin) {
+      if (pin) { setPinPromptVisible(true); return; } // verify with the PIN keypad
       const res = await authenticate(t('biometricReason'));
       if (!res.success) {
         buzz('error');
@@ -1417,7 +1434,7 @@ const CardView = ({ user, colors, t, currency, isFrozen, toggleFreeze, appLock, 
       }
     }
     buzz('light');
-    setShowDetails(val);
+    setShowDetails(true);
   };
 
   const handleCopy = async () => {
@@ -1546,6 +1563,15 @@ const CardView = ({ user, colors, t, currency, isFrozen, toggleFreeze, appLock, 
       </View>
       <View style={{ height: 100 }} />
 
+      <PinModal
+        visible={pinPromptVisible}
+        mode="verify"
+        currentPin={pin}
+        colors={colors}
+        t={t}
+        onClose={() => setPinPromptVisible(false)}
+        onVerified={() => { setPinPromptVisible(false); buzz('success'); setShowDetails(true); }}
+      />
     </ScrollView>
   );
 };
@@ -2218,8 +2244,8 @@ const CardChip = () => (
   </LinearGradient>
 );
 
-const ActionButton = ({ icon, label, color, onPress, colors }) => (
-  <TouchableOpacity style={styles.actionBtn} onPress={() => { buzz('light'); onPress(); }} accessibilityRole="button" accessibilityLabel={label}>
+const ActionButton = ({ icon, label, color, onPress, colors, dimmed }) => (
+  <TouchableOpacity style={[styles.actionBtn, dimmed && { opacity: 0.4 }]} onPress={() => { buzz('light'); onPress(); }} accessibilityRole="button" accessibilityLabel={label}>
     <View style={[styles.actionIcon, { backgroundColor: color + '20' }]}>
       <Ionicons name={icon} size={22} color={color} />
     </View>
@@ -2267,6 +2293,8 @@ const styles = StyleSheet.create({
   cardNum: { color: 'rgba(255,255,255,0.8)', fontSize: 16, letterSpacing: 2 },
   cardExp: { color: 'rgba(255,255,255,0.8)', fontSize: 14 },
   actions: { flexDirection: 'row', justifyContent: 'space-between', marginBottom: 20 },
+  frozenBanner: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', backgroundColor: '#FF475720', borderColor: '#FF4757', borderWidth: 1, borderRadius: 14, paddingVertical: 10, paddingHorizontal: 14, marginBottom: 18 },
+  frozenBannerText: { color: '#FF4757', fontWeight: '700', fontSize: 13 },
   actionBtn: { alignItems: 'center' },
   actionIcon: { width: 55, height: 55, borderRadius: 20, justifyContent: 'center', alignItems: 'center', marginBottom: 8 },
   actionLabel: { fontSize: 12, fontWeight: '600' },
