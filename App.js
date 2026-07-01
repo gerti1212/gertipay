@@ -7,7 +7,6 @@ import {
   TouchableOpacity,
   SafeAreaView,
   StatusBar,
-  Image,
   Platform,
   Switch,
   Modal,
@@ -1058,7 +1057,7 @@ const HomeView = ({
               <View style={styles.badge}><Text style={styles.badgeText}>{unread > 9 ? '9+' : unread}</Text></View>
             )}
           </TouchableOpacity>
-          <Image source={{ uri: 'https://i.pravatar.cc/100?img=12' }} style={[styles.profileImg, { borderColor: colors.borderColor }]} />
+          <Avatar name={user.name} size={45} ring={2} ringColor={colors.borderColor} />
         </View>
       </View>
 
@@ -1435,7 +1434,7 @@ const CardView = ({ user, colors, t, currency, isFrozen, toggleFreeze, appLock, 
       <View style={{ opacity: isFrozen ? 0.6 : 1 }}>
         <LinearGradient colors={['#2f3542', '#000000']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={[styles.card, { height: 230, flexDirection: 'column', justifyContent: 'space-between', borderColor: isFrozen ? '#FF4757' : '#6C63FF', borderWidth: 1 }]}>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start' }}>
-            <Image source={{ uri: 'https://img.icons8.com/color/96/000000/sim-card-chip.png' }} style={{ width: 50, height: 50, opacity: 0.8 }} />
+            <CardChip />
             <Text style={{ color: '#FFF', fontSize: 20, fontWeight: 'bold', fontStyle: 'italic' }}>GertiPay</Text>
           </View>
           
@@ -1555,7 +1554,7 @@ const SettingsView = ({ user, onEdit, onLogout, onReset, currency, toggleCurrenc
   <ScrollView contentContainerStyle={styles.scrollContent}>
     <Text style={[styles.pageTitle, { color: colors.text }]}>{t('settings')}</Text>
     <View style={styles.profileHeader}>
-      <Image source={{ uri: 'https://i.pravatar.cc/100?img=12' }} style={[styles.bigProfileImg, { borderColor: '#6C63FF', borderWidth: 3 }]} />
+      <Avatar name={user.name} size={100} ring={3} ringColor="#6C63FF" style={{ marginBottom: 15 }} />
       <Text style={[styles.bigUsername, { color: colors.text }]}>{user.name}</Text>
       <Text style={[styles.subUsername, { color: colors.subText }]}>{user.email}</Text>
       <TouchableOpacity style={[styles.editProfileBtn, { backgroundColor: colors.inputBg }]} onPress={onEdit}><Text style={[styles.editProfileText, { color: colors.text }]}>{t('editProfile')}</Text></TouchableOpacity>
@@ -2187,6 +2186,38 @@ const PinModal = ({ visible, currentPin, colors, onClose, onSet, onRemove, onVer
 };
 
 // --- COMPONENTS ---
+// Crisp, offline avatar: gradient circle with the user's initials (vector — sharp at any size)
+const Avatar = ({ name, size = 45, ring = 0, ringColor = 'transparent', style }) => {
+  const initials = (name || 'GertiPay')
+    .trim()
+    .split(/\s+/)
+    .map((w) => w[0])
+    .slice(0, 2)
+    .join('')
+    .toUpperCase();
+  return (
+    <LinearGradient
+      colors={['#7B74FF', '#4B43C9']}
+      start={{ x: 0, y: 0 }}
+      end={{ x: 1, y: 1 }}
+      style={[{ width: size, height: size, borderRadius: size / 2, justifyContent: 'center', alignItems: 'center', borderWidth: ring, borderColor: ringColor }, style]}
+    >
+      <Text style={{ color: '#FFF', fontWeight: '800', fontSize: size * 0.4, letterSpacing: 0.5 }}>{initials}</Text>
+    </LinearGradient>
+  );
+};
+
+// Gold EMV-style card chip, drawn with gradients + views (no network, stays crisp)
+const CardChip = () => (
+  <LinearGradient colors={['#FCE9A8', '#E7C15A', '#B8860B']} start={{ x: 0, y: 0 }} end={{ x: 1, y: 1 }} style={styles.chip}>
+    <View style={styles.chipGrid}>
+      <View style={styles.chipHLine} />
+      <View style={styles.chipVLine} />
+      <View style={styles.chipCenter} />
+    </View>
+  </LinearGradient>
+);
+
 const ActionButton = ({ icon, label, color, onPress, colors }) => (
   <TouchableOpacity style={styles.actionBtn} onPress={() => { buzz('light'); onPress(); }} accessibilityRole="button" accessibilityLabel={label}>
     <View style={[styles.actionIcon, { backgroundColor: color + '20' }]}>
@@ -2220,6 +2251,11 @@ const styles = StyleSheet.create({
   brandName: { fontSize: 26, fontWeight: 'bold', letterSpacing: 1 },
   greeting: { fontSize: 14, marginTop: 4 },
   profileImg: { width: 45, height: 45, borderRadius: 22.5, borderWidth: 2 },
+  chip: { width: 48, height: 36, borderRadius: 8, padding: 4 },
+  chipGrid: { flex: 1, borderRadius: 4, borderWidth: 1, borderColor: 'rgba(90,60,0,0.35)', justifyContent: 'center', alignItems: 'center', overflow: 'hidden' },
+  chipHLine: { position: 'absolute', left: -1, right: -1, height: 1, backgroundColor: 'rgba(90,60,0,0.35)' },
+  chipVLine: { position: 'absolute', top: -1, bottom: -1, width: 1, backgroundColor: 'rgba(90,60,0,0.35)' },
+  chipCenter: { width: 16, height: 13, borderRadius: 3, borderWidth: 1, borderColor: 'rgba(90,60,0,0.45)', backgroundColor: 'rgba(255,255,255,0.18)' },
   badge: { position: 'absolute', top: -4, right: -6, backgroundColor: '#FF4757', borderRadius: 9, minWidth: 18, height: 18, justifyContent: 'center', alignItems: 'center', paddingHorizontal: 4 },
   badgeText: { color: '#FFF', fontSize: 10, fontWeight: 'bold' },
   card: { width: '100%', height: 200, borderRadius: 25, padding: 25, justifyContent: 'space-between', shadowColor: '#6C63FF', shadowOffset: { width: 0, height: 10 }, shadowOpacity: 0.3, shadowRadius: 20, elevation: 10, marginBottom: 25 },
