@@ -1,0 +1,47 @@
+{
+  "expo": {
+    "name": "gertipay1",
+    "slug": "gertipay1",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "image": "./assets/splash-icon.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#ffffff"
+    },
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "com.gerti76.gertipay1"
+    },
+    "android": {
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#ffffff"
+      },
+      "edgeToEdgeEnabled": true,
+      "package": "com.gerti76.gertipay1",
+      "versionCode": 1
+    },
+    "web": {
+      "favicon": "./assets/favicon.png"
+    },
+    "plugins": [
+      [
+        "expo-local-authentication",
+        {
+          "faceIDPermission": "Allow GertiPay to use Face ID to unlock the app and reveal your card details."
+        }
+      ],
+      [
+        "expo-camera",
+        {
+          "cameraPermission": "Allow GertiPay to use the camera to scan payment QR codes."
+        }
+      ],
+      "expo-font"
+    ]
+  }
+}
